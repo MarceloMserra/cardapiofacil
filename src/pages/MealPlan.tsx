@@ -6,7 +6,7 @@ import { Link } from 'react-router-dom';
 import { RefreshCw, CheckCircle2, Circle, Printer } from 'lucide-react';
 
 const MealPlan: React.FC = () => {
-  const { currentPlan, generatePlan, updateMeal } = useApp();
+  const { currentPlan, generatePlan, updateMeal, regenerateDayPlan } = useApp();
   const [selectedDayId, setSelectedDayId] = useState<string | null>(
     currentPlan?.days[0]?.id || null
   );
@@ -32,17 +32,18 @@ const MealPlan: React.FC = () => {
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Cardápio da Semana</h2>
         <div className="flex gap-2">
-          <button 
+          <button
             onClick={handlePrint}
             className="flex items-center gap-2 text-sm font-medium text-gray-600 bg-gray-100 px-3 py-2 rounded-lg hover:bg-gray-200 transition-colors"
           >
             <Printer size={16} />
           </button>
-          <button 
+          <button
             onClick={handleRegenerate}
             className="flex items-center gap-2 text-sm font-medium text-emerald-600 bg-emerald-50 px-3 py-2 rounded-lg hover:bg-emerald-100 transition-colors"
           >
             <RefreshCw size={16} />
+            <span>Refazer Semana</span>
           </button>
         </div>
       </div>
@@ -51,16 +52,15 @@ const MealPlan: React.FC = () => {
         {currentPlan.days.map((day, index) => {
           const date = parseISO(day.date);
           const isSelected = day.id === selectedDayId;
-          
+
           return (
             <button
               key={day.id}
               onClick={() => setSelectedDayId(day.id)}
-              className={`snap-center shrink-0 flex flex-col items-center justify-center w-16 h-20 rounded-2xl border transition-all ${
-                isSelected 
-                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-md scale-105' 
+              className={`snap-center shrink-0 flex flex-col items-center justify-center w-16 h-20 rounded-2xl border transition-all ${isSelected
+                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-md scale-105'
                   : 'bg-white border-gray-200 text-gray-500 hover:border-emerald-300'
-              }`}
+                }`}
             >
               <span className="text-xs font-medium uppercase tracking-wider mb-1">
                 {format(date, 'EEE', { locale: ptBR })}
@@ -71,6 +71,23 @@ const MealPlan: React.FC = () => {
             </button>
           );
         })}
+      </div>
+
+      <div className="flex justify-between items-center mt-6 mb-4">
+        <h3 className="text-xl font-bold text-gray-800">
+          Refeições do Dia
+        </h3>
+        <button
+          onClick={() => {
+            if (window.confirm('Deseja regerar as refeições deste dia? Isso atualizará a lista de compras.')) {
+              regenerateDayPlan(selectedDay.id);
+            }
+          }}
+          className="flex items-center gap-2 text-sm font-medium text-emerald-600 bg-emerald-50 px-3 py-2 rounded-lg hover:bg-emerald-100 transition-colors"
+        >
+          <RefreshCw size={16} />
+          <span>Refazer Dia</span>
+        </button>
       </div>
 
       <div className="space-y-4">
@@ -86,7 +103,7 @@ const MealPlan: React.FC = () => {
                 </h3>
               </div>
               {meal.type === 'snack' && (
-                <button 
+                <button
                   onClick={() => updateMeal(selectedDay.id, meal.id, !meal.skipped)}
                   className="text-gray-400 hover:text-emerald-600 transition-colors"
                 >
@@ -113,7 +130,7 @@ const MealPlan: React.FC = () => {
             </div>
 
             <div className="flex justify-end">
-              <Link 
+              <Link
                 to={`/recipe/${meal.recipe.id}`}
                 className="bg-gray-900 text-white px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-gray-800 transition-colors"
               >

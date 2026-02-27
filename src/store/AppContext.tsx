@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { AppState, ProgressEntry, UserProfile, WeeklyPlan } from '../types';
-import { generateShoppingList, generateWeeklyPlan } from '../utils/planGenerator';
+import { generateShoppingList, generateWeeklyPlan, generateSingleDayPlan } from '../utils/planGenerator';
 
 interface AppContextType extends AppState {
   saveProfile: (profile: UserProfile) => void;
-  generatePlan: () => void;
+  generatePlan: (profile?: UserProfile) => void;
+  regenerateDayPlan: (dayId: string) => void;
   updateMeal: (dayId: string, mealId: string, skipped: boolean) => void;
   toggleShoppingItem: (index: number) => void;
   addProgress: (entry: ProgressEntry) => void;
@@ -35,11 +36,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState(prev => ({ ...prev, profile }));
   };
 
-  const generatePlan = () => {
-    if (!state.profile) return;
-    const newPlan = generateWeeklyPlan(state.profile);
-    const newShoppingList = generateShoppingList(newPlan);
-    setState(prev => ({ ...prev, currentPlan: newPlan, shoppingList: newShoppingList }));
+  const generatePlan = (forceProfile?: UserProfile) => {
+    setState(prev => {
+      const activeProfile = forceProfile || prev.profile;
+      if (!activeProfile) return prev;
+
+      const newPlan = generateWeeklyPlan(activeProfile);
+      const newShoppingList = generateShoppingList(newPlan);
+      return { ...prev, profile: activeProfile, currentPlan: newPlan, shoppingList: newShoppingList };
+    });
+  };
+
+  const regenerateDayPlan = (dayId: string) => {
+    setState(prev => {
+      if (!prev.profile || !prev.currentPlan) return prev;
+
+      const newPlan = { ...prev.currentPlan };
+      const dayIndex = newPlan.days.findIndex(d => d.id === dayId);
+      if (dayIndex === -1) return prev;
+
+      const currentDay = newPlan.days[dayIndex];
+      const newDayPlan = generateSingleDayPlan(prev.profile, currentDay.date);
+
+      newPlan.days[dayIndex] = {
+        ...newDayPlan,
+        id: currentDay.id // Keep original ID
+      };
+
+      const newShoppingList = generateShoppingList(newPlan);
+      return { ...prev, currentPlan: newPlan, shoppingList: newShoppingList };
+    });
   };
 
   const updateMeal = (dayId: string, mealId: string, skipped: boolean) => {
@@ -48,12 +74,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const newPlan = { ...prev.currentPlan };
       const dayIndex = newPlan.days.findIndex(d => d.id === dayId);
       if (dayIndex === -1) return prev;
-      
+
       const mealIndex = newPlan.days[dayIndex].meals.findIndex(m => m.id === mealId);
       if (mealIndex === -1) return prev;
 
       newPlan.days[dayIndex].meals[mealIndex].skipped = skipped;
-      
+
       // Regenerate shopping list
       const newShoppingList = generateShoppingList(newPlan);
 
